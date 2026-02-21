@@ -3,4 +3,6 @@ from fastapi.staticfiles import StaticFiles
 
 app = FastAPI()
 
-app.mount("/", StaticFiles(directory="static", html=True))
+@app.post("/calculate")
+def add_ep(num1:int, num2:int):
+    return {"result": num1 + num2}
