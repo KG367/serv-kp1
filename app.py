@@ -1,7 +1,6 @@
-import fastapi
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
-app = fastapi.FastAPI()
+app = FastAPI()
 
-@app.get("/")
-def read_root():
-    return {"message": "Добро пожаловать в моё приложение FastAPI!"}
+app.mount("/", StaticFiles(directory="static", html=True))
