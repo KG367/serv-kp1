@@ -3,15 +3,15 @@ from fastapi.staticfiles import StaticFiles
 
 from pydantic import BaseModel
 
-class User(BaseModel):
+class Feedback(BaseModel):
     name:str
-    age:int
+    message:str
 
 app = FastAPI()
 
-def is_adult(age:int):
-    return age>=18
+feedbacks = []
 
-@app.post("/user")
-def check_user(user: User):
-    return dict(user, is_adult=is_adult(user.age))
+@app.post("/feedback")
+def check_user(feedback: Feedback):
+    feedbacks.append(feedback)
+    return {"message": f"Feedback received. Thank you, {feedback.name}."}
