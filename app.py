@@ -1,11 +1,31 @@
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from pydantic import BaseModel
+from typing import Annotated
+
+from pydantic import BaseModel, constr, field_validator, Field
+
+blacklist = "кринж", "рофл", "вайб"
 
 class Feedback(BaseModel):
-    name:str
-    message:str
+    name: str = Field(
+        ...,
+        min_length=2,
+        max_length=50,
+        description="Имя"
+    )
+    message: str = Field(
+        ...,
+        min_length=10,
+        max_length=500,
+        description="Отзыв"
+    )
+
+    @field_validator("message", mode="before")
+    def message_validator(cls, v:str)->str:
+        if any(black in v.lower() for black in blacklist):
+            raise ValueError("Использование недопустимых слов")
+        return v
 
 app = FastAPI()
 
