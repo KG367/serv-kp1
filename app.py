@@ -4,6 +4,7 @@ import uuid
 import secrets
 import itsdangerous
 import traceback
+from datetime import datetime, timezone, timedelta
 
 class User(BaseModel):
     username:str
@@ -17,7 +18,7 @@ users = [
 ]
 
 SECRET = secrets.token_hex(16)
-signer = itsdangerous.Signer(SECRET)
+signer = itsdangerous.TimestampSigner(SECRET)
 
 sessions = {}
 
@@ -30,22 +31,26 @@ def login(response:Response, username:str=Form(), password:str=Form()):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unathorized")
     
     signature = signer.sign(str(user.user_id)).decode()
-    print(signature)
     sessions[str(user.user_id)] = user
-    print(str(user.user_id), signature)
     response.set_cookie(key="session_token", value=signature, httponly=True, max_age=3600)
 
 @app.get("/profile")
-def get_profile(req:Request):
+def get_profile(req:Request, res:Response):
     token = req.cookies.get("session_token")
-    print(token)
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unathorized")
     
     try:
-        id = signer.unsign(token).decode()
+        id, time = signer.unsign(token, 300, return_timestamp=True)
+        id = id.decode()
         user:User = sessions[id]
+        if datetime.now(timezone.utc)-time>=timedelta(minutes=3):
+            signature = signer.sign(str(user.user_id)).decode()
+            sessions[str(user.user_id)] = user
+            res.set_cookie(key="session_token", value=signature, httponly=True, max_age=3600)
         return {"username": user.username, "user_id": user.user_id}
+    except itsdangerous.SignatureExpired:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session Expired")
     except:
         traceback.print_exc() # for debug
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unathorized")
