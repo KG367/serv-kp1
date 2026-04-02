@@ -1,12 +1,22 @@
-from fastapi import FastAPI, HTTPException, status, Request, Header
+from fastapi import FastAPI, Header, Response
 from pydantic import BaseModel
-import uuid
 from typing import Annotated
+from datetime import datetime
 
 app = FastAPI()
 
+class CommonHeaders(BaseModel):
+    user_agent: str
+    accept_language: str
+
 @app.get("/headers")
-def get_headers(req: Request, user_agent:Annotated[str|None, Header()]=None, accept_language:Annotated[str|None, Header()]=None):
-    if user_agent is None or accept_language is None:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="UUUU")
-    return {"User-Agent": user_agent, "Accept-Language": accept_language}
+def get_headers(headers: Annotated[CommonHeaders, Header()]):
+    return headers
+
+@app.get("/info")
+def get_info(headers: Annotated[CommonHeaders, Header()], res:Response):
+    res.headers.append("X-Server-Time", datetime.now().strftime("%y-%m-%dT%H:%m:%S"))
+    return {"headers": headers,
+        "message": 
+            "Добро пожаловать! Ваши заголовки успешно обработаны."
+        }
